@@ -62,13 +62,13 @@ export class StormGarden {
     }
   }
 
-  spawnSeed(x = FIELD.left + 70 + this.random() * 1000, y = FIELD.top + 65 + this.random() * 390) {
+  spawnSeed(positionX = FIELD.left + 70 + this.random() * 1000, positionY = FIELD.top + 65 + this.random() * 390) {
     const angle = this.random() * Math.PI * 2;
-    this.seeds.push({ x, y, vx: Math.cos(angle) * 10, vy: Math.sin(angle) * 10, phase: this.random() * 6.28, age: 0, radius: 9 });
+    this.seeds.push({ x: positionX, y: positionY, vx: Math.cos(angle) * 10, vy: Math.sin(angle) * 10, phase: this.random() * 6.28, age: 0, radius: 9 });
   }
 
-  spawnThorn(x, y, index = 0) {
-    this.thorns.push({ x, y, angle: this.random() * 6.28, phase: this.random() * 6.28, age: 0, radius: 15, kind: this.wave >= 3 && index % 3 === 0 ? 'hunter' : 'drifter' });
+  spawnThorn(positionX, positionY, index = 0) {
+    this.thorns.push({ x: positionX, y: positionY, angle: this.random() * 6.28, phase: this.random() * 6.28, age: 0, radius: 15, kind: this.wave >= 3 && index % 3 === 0 ? 'hunter' : 'drifter' });
   }
 
   update(delta, input) {
@@ -141,15 +141,15 @@ export class StormGarden {
       thread.length += segmentLength;
     }
     const nearAnchor = distance(this.player, thread.anchor) < 40;
-    if (thread.length > 260 && nearAnchor && polygonArea(thread.points) > 1600) {
+    if (thread.length > 260 && nearAnchor && this.canSealLoop(this.liveLoopPolygon())) {
       this.harvestLoop();
       this.waitForRelease = true;
     } else if (thread.length > this.threadLimit) {
       this.cancelThread('THREAD LIMIT — TRY A SMALLER LOOP');
       this.waitForRelease = true;
     } else if (input.released || !input.held) {
-      if (distance(this.player, thread.anchor) < 75 && polygonArea(thread.points) > 1600) this.harvestLoop();
-      else this.cancelThread('RETURN TO YOUR GOLD ANCHOR TO CLOSE');
+      if (distance(this.player, thread.anchor) < 75 && this.canSealLoop(this.liveLoopPolygon())) this.harvestLoop();
+      else this.cancelThread(distance(this.player, thread.anchor) < 75 ? 'DRAW A LOOP BEFORE RELEASING' : 'RETURN TO YOUR GOLD ANCHOR TO CLOSE');
     }
   }
 
@@ -159,16 +159,25 @@ export class StormGarden {
     const count = seeds.length + thorns.length;
     const combo = Math.min(this.combo + 1, 5);
     const score = (seeds.length * 100 + thorns.length * 350 + count * count * 15) * combo;
-    return { seeds, thorns, count, combo, score };
+    const clearBonus = this.captured + seeds.length >= this.goal ? 1000 * this.wave : 0;
+    return { seeds, thorns, count, combo, score, clearBonus };
+  }
+
+  canSealLoop(polygon) {
+    return polygon.length >= 3 && (polygonArea(polygon) > 1600 || this.evaluateLoop(polygon).count > 0);
+  }
+
+  liveLoopPolygon() {
+    return [...this.thread.points, { x: this.player.x, y: this.player.y }, this.thread.anchor];
   }
 
   previewLiveCatch() {
     if (!this.thread || this.thread.length < 120) return null;
-    return this.evaluateLoop([...this.thread.points, this.player, this.thread.anchor]);
+    return this.evaluateLoop(this.liveLoopPolygon());
   }
 
   harvestLoop() {
-    const polygon = [...this.thread.points, this.thread.anchor];
+    const polygon = this.liveLoopPolygon();
     const { seeds, thorns, count, combo, score: earned } = this.evaluateLoop(polygon);
     const center = polygon.reduce((sum, point) => ({ x: sum.x + point.x / polygon.length, y: sum.y + point.y / polygon.length }), { x: 0, y: 0 });
     this.flashes.push({ points: polygon, age: 0, life: 0.95, success: count > 0 });
@@ -291,7 +300,8 @@ export class StormGarden {
     this.waveTime = 0;
     this.captured = 0;
     this.goal = Math.min(18 + (this.wave - 1) * 4, 42);
-    this.score += 1000 * (this.wave - 1);
+    const clearBonus = 1000 * (this.wave - 1);
+    this.score += clearBonus;
     this.best = Math.max(this.best, this.score);
     this.thread = null;
     this.seeds = [];
@@ -301,20 +311,20 @@ export class StormGarden {
     this.nextThorn = 7;
     this.nextRift = this.wave === 2 ? 4.5 : 3.5;
     this.populateWave();
-    this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : 'THE WILD GROWS RESTLESS', remaining: 2.5 };
+    this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : 'THE WILD GROWS RESTLESS', remaining: 2.5, bonus: clearBonus };
     this.playSound('wave');
   }
 
-  burst(x, y, color, count) {
+  burst(positionX, positionY, color, count) {
     for (let index = 0; index < count; index++) {
       const angle = this.random() * Math.PI * 2;
       const speed = 30 + this.random() * 120;
-      this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.5 + this.random() * 0.55, age: 0, color, size: 1.5 + this.random() * 2.5 });
+      this.particles.push({ x: positionX, y: positionY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.5 + this.random() * 0.55, age: 0, color, size: 1.5 + this.random() * 2.5 });
     }
   }
 
-  message(text, x, y, color, life, size = 18) {
-    this.messages.push({ text, x: clamp(x, 280, 1000), y, color, life, age: 0, size });
+  message(text, positionX, positionY, color, life, size = 18) {
+    this.messages.push({ text, x: clamp(positionX, 280, 1000), y: clamp(positionY, FIELD.top + 30, FIELD.bottom - 20), color, life, age: 0, size });
   }
 
   updateEffects(delta) {

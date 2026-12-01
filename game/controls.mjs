@@ -5,6 +5,8 @@ export class LoomControls {
     this.keys = new Set();
     this.pointer = { x: 640, y: 440 };
     this.pointerActive = false;
+    this.keyboardHeld = false;
+    this.pointerHeld = false;
     this.held = false;
     this.pressed = false;
     this.released = false;
@@ -20,10 +22,11 @@ export class LoomControls {
       this.pointerActive = true;
       canvas.setPointerCapture(event.pointerId);
       action('pointer', this.pointer);
-      this.begin();
+      this.begin('pointer');
     });
-    canvas.addEventListener('pointerup', () => this.end());
-    canvas.addEventListener('pointercancel', () => this.clear());
+    canvas.addEventListener('pointerup', event => { if (event.button === 0) this.end('pointer'); });
+    canvas.addEventListener('pointercancel', () => this.end('pointer'));
+    canvas.addEventListener('lostpointercapture', () => this.end('pointer'));
     canvas.addEventListener('contextmenu', event => event.preventDefault());
     window.addEventListener('keydown', event => {
       const key = event.key.toLowerCase();
@@ -31,7 +34,7 @@ export class LoomControls {
       this.keys.add(key);
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) this.pointerActive = false;
       if (event.repeat) return;
-      if (key === ' ') this.begin();
+      if (key === ' ') this.begin('keyboard');
       if (key === 'enter') action('start');
       if (key === 'escape' || key === 'p') action('pause');
       if (key === 'r') action('restart');
@@ -39,14 +42,23 @@ export class LoomControls {
     });
     window.addEventListener('keyup', event => {
       this.keys.delete(event.key.toLowerCase());
-      if (event.key === ' ') this.end();
+      if (event.key === ' ') this.end('keyboard');
     });
     window.addEventListener('blur', () => { this.clear(); action('blur'); });
   }
 
-  begin() { if (!this.held) this.pressed = true; this.held = true; }
-  end() { if (this.held) this.released = true; this.held = false; }
-  clear() { this.keys.clear(); this.held = false; this.pressed = false; this.released = true; }
+  setWeaving(source, held) {
+    const previousHeld = this.held;
+    if (source === 'keyboard') this.keyboardHeld = held;
+    else this.pointerHeld = held;
+    this.held = this.keyboardHeld || this.pointerHeld;
+    if (this.held && !previousHeld) { this.pressed = true; this.released = false; }
+    if (!this.held && previousHeld) this.released = true;
+  }
+
+  begin(source) { this.setWeaving(source, true); }
+  end(source) { this.setWeaving(source, false); }
+  clear() { this.keys.clear(); this.keyboardHeld = false; this.pointerHeld = false; this.held = false; this.pressed = false; this.released = true; }
   consume() { this.pressed = false; this.released = false; }
 
   direction() {

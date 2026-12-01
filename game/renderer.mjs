@@ -12,20 +12,20 @@ export class LoomRenderer {
     this.paintBackground(this.background.getContext('2d'));
   }
 
-  text(text, x, y, size = 16, color = PALETTE.cream, align = 'left', weight = 600, spacing = 0) {
+  text(text, positionX, positionY, size = 16, color = PALETTE.cream, align = 'left', weight = 600, spacing = 0) {
     const context = this.context;
     context.font = `${weight} ${size}px ${size >= 50 ? 'Georgia, serif' : 'Arial, sans-serif'}`;
     context.textAlign = align;
     context.textBaseline = 'middle';
     context.fillStyle = color;
     context.letterSpacing = `${spacing}px`;
-    context.fillText(text, x, y);
+    context.fillText(text, positionX, positionY);
     context.letterSpacing = '0px';
   }
 
-  rounded(context, x, y, width, height, radius, fill, stroke = null) {
+  rounded(context, positionX, positionY, width, height, radius, fill, stroke = null) {
     context.beginPath();
-    context.roundRect(x, y, width, height, radius);
+    context.roundRect(positionX, positionY, width, height, radius);
     if (fill) { context.fillStyle = fill; context.fill(); }
     if (stroke) { context.strokeStyle = stroke; context.stroke(); }
   }
@@ -43,11 +43,11 @@ export class LoomRenderer {
     context.clip();
     context.strokeStyle = '#7facaa0e';
     context.lineWidth = 1;
-    for (let x = 64; x < 1240; x += 32) {
-      context.beginPath(); context.moveTo(x, 132); context.lineTo(x, 692); context.stroke();
+    for (let gridX = 64; gridX < 1240; gridX += 32) {
+      context.beginPath(); context.moveTo(gridX, 132); context.lineTo(gridX, 692); context.stroke();
     }
-    for (let y = 148; y < 692; y += 32) {
-      context.beginPath(); context.moveTo(42, y); context.lineTo(1238, y); context.stroke();
+    for (let gridY = 148; gridY < 692; gridY += 32) {
+      context.beginPath(); context.moveTo(42, gridY); context.lineTo(1238, gridY); context.stroke();
     }
     for (let index = 0; index < 21; index++) {
       context.strokeStyle = `rgba(104,180,166,${0.022 + index % 3 * 0.005})`;
@@ -59,23 +59,23 @@ export class LoomRenderer {
       context.stroke();
     }
     for (let index = 0; index < 180; index++) {
-      const x = 61 + ((index * 479 + 31) % 1152);
-      const y = 151 + ((index * 293 + 17) % 514);
+      const starX = 61 + ((index * 479 + 31) % 1152);
+      const starY = 151 + ((index * 293 + 17) % 514);
       context.fillStyle = index % 7 === 0 ? '#9cd0c635' : '#bcded31c';
-      context.fillRect(x, y, index % 7 === 0 ? 2 : 1, 1);
+      context.fillRect(starX, starY, index % 7 === 0 ? 2 : 1, 1);
     }
     context.restore();
     this.rounded(context, FIELD.left, FIELD.top, FIELD.right - FIELD.left, FIELD.bottom - FIELD.top, 18, null, '#5070774a');
-    for (const x of [54, 1226]) {
-      for (let y = 175; y <= 650; y += 24) {
-        context.fillStyle = y % 48 ? '#547071' : '#9b9c78';
-        context.fillRect(x - 2, y, 4, 8);
+    for (const borderX of [54, 1226]) {
+      for (let tickY = 175; tickY <= 650; tickY += 24) {
+        context.fillStyle = tickY % 48 ? '#547071' : '#9b9c78';
+        context.fillRect(borderX - 2, tickY, 4, 8);
       }
     }
     context.strokeStyle = '#f4c46a70';
     context.lineWidth = 2;
-    for (const [x, y, horizontal, vertical] of [[67, 153, 1, 1], [1213, 153, -1, 1], [67, 669, 1, -1], [1213, 669, -1, -1]]) {
-      context.beginPath(); context.moveTo(x, y + vertical * 16); context.lineTo(x, y); context.lineTo(x + horizontal * 22, y); context.stroke();
+    for (const [cornerX, cornerY, horizontal, vertical] of [[67, 153, 1, 1], [1213, 153, -1, 1], [67, 669, 1, -1], [1213, 669, -1, -1]]) {
+      context.beginPath(); context.moveTo(cornerX, cornerY + vertical * 16); context.lineTo(cornerX, cornerY); context.lineTo(cornerX + horizontal * 22, cornerY); context.stroke();
     }
     context.strokeStyle = '#31505a';
     context.beginPath(); context.moveTo(42, 113); context.lineTo(1238, 113); context.stroke();
@@ -92,7 +92,7 @@ export class LoomRenderer {
     this.drawRifts(state);
     this.drawLoopFlashes(state);
     const preview = state.previewLiveCatch();
-    if (state.thread) this.drawThread(state);
+    if (state.thread) this.drawThread(state, preview);
     for (const seed of state.seeds) this.drawSeed(seed, ambientTime, preview?.seeds.includes(seed));
     for (const thorn of state.thorns) this.drawThorn(thorn, ambientTime, preview?.thorns.includes(thorn));
     this.drawShuttleWake(state);
@@ -116,7 +116,7 @@ export class LoomRenderer {
     this.text(String(state.best).padStart(6, '0'), 729, 72, 24, '#b0c5c4');
     this.text('STORM', 932, 31, 11, PALETTE.muted, 'left', 700, 2);
     this.text(String(state.wave).padStart(2, '0'), 932, 73, 35, PALETTE.gold);
-    this.text('LIVES', 1132, 31, 11, PALETTE.muted, 'center', 700, 2);
+    this.text(`LIVES ${state.lives}`, 1132, 31, 11, PALETTE.muted, 'center', 700, 2);
     for (let index = 0; index < 3; index++) {
       this.drawDiamond(1090 + index * 40, 73, 11, index < state.lives ? PALETTE.coral : '#314650', index < state.lives ? '#ffc2a5' : '#607477');
     }
@@ -164,9 +164,9 @@ export class LoomRenderer {
     for (let index = 0; index < spikes * 2; index++) {
       const angle = index / (spikes * 2) * Math.PI * 2;
       const radius = index % 2 ? 9 : 22;
-      const x = Math.cos(angle) * radius;
-      const y = Math.sin(angle) * radius;
-      if (index === 0) context.moveTo(x, y); else context.lineTo(x, y);
+      const spikeX = Math.cos(angle) * radius;
+      const spikeY = Math.sin(angle) * radius;
+      if (index === 0) context.moveTo(spikeX, spikeY); else context.lineTo(spikeX, spikeY);
     }
     context.closePath(); context.fill(); context.stroke();
     context.fillStyle = '#101e27'; context.beginPath(); context.arc(0, 0, 7, 0, Math.PI * 2); context.fill();
@@ -184,9 +184,9 @@ export class LoomRenderer {
     context.restore();
   }
 
-  drawDiamond(x, y, size, fill, stroke) {
+  drawDiamond(positionX, positionY, size, fill, stroke) {
     const context = this.context;
-    context.beginPath(); context.moveTo(x, y - size); context.lineTo(x + size * 0.65, y); context.lineTo(x, y + size); context.lineTo(x - size * 0.65, y); context.closePath();
+    context.beginPath(); context.moveTo(positionX, positionY - size); context.lineTo(positionX + size * 0.65, positionY); context.lineTo(positionX, positionY + size); context.lineTo(positionX - size * 0.65, positionY); context.closePath();
     context.fillStyle = fill; context.fill();
     if (stroke) { context.strokeStyle = stroke; context.lineWidth = 1.3; context.stroke(); }
   }
@@ -207,7 +207,7 @@ export class LoomRenderer {
     context.strokeStyle = '#fff1d05a'; context.lineWidth = 1.3;
     context.beginPath(); context.moveTo(-6, 21); context.lineTo(0, 31); context.lineTo(6, 21); context.stroke();
     context.restore();
-    if (!state.thread && state.mode === 'playing' && state.time < 8) this.text('YOU / SHUTTLE', player.x, player.y + 48, 11, PALETTE.cream, 'center', 700, 1);
+    if (!state.thread && state.mode === 'playing' && state.time < 8) this.text('YOU / SHUTTLE', clamp(player.x, FIELD.left + 70, FIELD.right - 70), player.y > FIELD.bottom - 60 ? player.y - 48 : player.y + 48, 11, PALETTE.cream, 'center', 700, 1);
   }
 
   drawShuttleWake(state) {
@@ -222,12 +222,13 @@ export class LoomRenderer {
 
   drawCatchPreview(state, preview) {
     const context = this.context;
-    const x = clamp(state.player.x, FIELD.left + 130, FIELD.right - 130);
-    const y = state.player.y > FIELD.top + 115 ? state.player.y - 94 : state.player.y + 43;
-    this.rounded(context, x - 122, y, 244, 57, 10, '#0b1822ed', '#b09f74');
+    const previewX = clamp(state.player.x, FIELD.left + 130, FIELD.right - 130);
+    const previewY = state.player.y > FIELD.top + 115 ? state.player.y - 94 : state.player.y + 43;
+    this.rounded(context, previewX - 122, previewY, 244, preview.clearBonus ? 76 : 57, 10, '#0b1822ed', '#b09f74');
     const harvest = `${preview.seeds.length} SEED${preview.seeds.length === 1 ? '' : 'S'}${preview.thorns.length ? ` + ${preview.thorns.length} THORN${preview.thorns.length === 1 ? '' : 'S'}` : ''}`;
-    this.text(harvest, x, y + 17, 11, PALETTE.mint, 'center', 700, 1);
-    this.text(`CLOSE FOR +${preview.score.toLocaleString('en-US')}  ×${preview.combo}`, x, y + 39, 16, PALETTE.gold, 'center', 700);
+    this.text(`${harvest}  /  CHAIN ×${preview.combo}`, previewX, previewY + 17, 11, PALETTE.mint, 'center', 700);
+    this.text(`CLOSE FOR +${preview.score.toLocaleString('en-US')}`, previewX, previewY + 39, 16, PALETTE.gold, 'center', 700);
+    if (preview.clearBonus) this.text(`STORM CLEAR +${preview.clearBonus.toLocaleString('en-US')}`, previewX, previewY + 62, 10, PALETTE.cream, 'center', 700, 1);
   }
 
   loopPath(points) {
@@ -236,7 +237,7 @@ export class LoomRenderer {
     points.forEach((point, index) => { if (index === 0) context.moveTo(point.x, point.y); else context.lineTo(point.x, point.y); });
   }
 
-  drawThread(state) {
+  drawThread(state, preview) {
     const context = this.context;
     const thread = state.thread;
     const points = [...thread.points, state.player];
@@ -251,8 +252,8 @@ export class LoomRenderer {
     context.fillStyle = '#142b34'; context.strokeStyle = PALETTE.gold; context.lineWidth = 2;
     context.beginPath(); context.arc(anchor.x, anchor.y, 13, 0, Math.PI * 2); context.fill(); context.stroke();
     this.drawDiamond(anchor.x, anchor.y, 6, PALETTE.gold, null);
-    this.text('RETURN HERE', anchor.x, anchor.y + 55, 11, PALETTE.gold, 'center', 700, 1);
-    if (thread.length > 250 && distance(state.player, anchor) < 100) this.text('CLOSE IT!', state.player.x, state.player.y - 38, 13, PALETTE.cream, 'center', 700, 2);
+    this.text('RETURN HERE', clamp(anchor.x, FIELD.left + 60, FIELD.right - 60), anchor.y > FIELD.bottom - 70 ? anchor.y - 55 : anchor.y + 55, 11, PALETTE.gold, 'center', 700, 1);
+    if (thread.length > 250 && distance(state.player, anchor) < 100 && !preview?.count) this.text('CLOSE IT!', state.player.x, state.player.y - 38, 13, PALETTE.cream, 'center', 700, 2);
   }
 
   drawLoopFlashes(state) {
@@ -260,7 +261,8 @@ export class LoomRenderer {
     for (const flash of state.flashes) {
       const opacity = 1 - flash.age / flash.life;
       context.save(); context.globalAlpha = opacity;
-      this.loopPath(flash.points); context.closePath();
+      this.loopPath(flash.points);
+      if (flash.kind !== 'cut') context.closePath();
       context.fillStyle = flash.success ? '#8aefc829' : '#f4c46a10';
       if (flash.kind !== 'cut') context.fill('evenodd');
       context.strokeStyle = flash.kind === 'cut' ? PALETTE.coral : flash.success ? '#a3ffe1' : PALETTE.gold; context.lineWidth = flash.kind === 'cut' ? 4 : 3; context.stroke();
@@ -335,9 +337,10 @@ export class LoomRenderer {
     if (!state.banner) return;
     const context = this.context;
     context.save(); context.globalAlpha = Math.min(1, state.banner.remaining * 2);
-    this.rounded(context, 439, 160, 402, 68, 12, '#0b1822dd', '#597071');
+    this.rounded(context, 439, 160, 402, state.banner.bonus ? 90 : 68, 12, '#0b1822dd', '#597071');
     this.text(state.banner.text, 640, 183, 24, PALETTE.gold, 'center', 700, 4);
     this.text(state.banner.subtitle, 640, 211, 10, PALETTE.cream, 'center', 600, 2);
+    if (state.banner.bonus) this.text(`CLEAR BONUS +${state.banner.bonus.toLocaleString('en-US')}`, 640, 237, 11, PALETTE.gold, 'center', 700, 1);
     context.restore();
   }
 
@@ -386,9 +389,9 @@ export class LoomRenderer {
     this.text('FINAL SCORE', 640, 328, 12, PALETTE.muted, 'center', 700, 3);
     this.text(state.score.toLocaleString('en-US'), 640, 379, 64, PALETTE.gold, 'center', 500);
     const stats = [[468, 'STORM', String(state.wave).padStart(2, '0')], [640, 'HARVESTED', String(state.totalCaptured)], [812, 'BEST CHAIN', `×${state.maxCombo}`]];
-    for (const [x, label, value] of stats) {
-      this.text(label, x, 443, 10, PALETTE.muted, 'center', 700, 1);
-      this.text(value, x, 475, 25, PALETTE.cream, 'center', 600);
+    for (const [columnX, label, value] of stats) {
+      this.text(label, columnX, 443, 10, PALETTE.muted, 'center', 700, 1);
+      this.text(value, columnX, 475, 25, PALETTE.cream, 'center', 600);
     }
     this.text(state.deathReason, 640, 521, 11, '#e8a595', 'center', 600);
     this.rounded(context, 445, 551, 390, 54, 10, PALETTE.gold);

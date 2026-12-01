@@ -21,6 +21,8 @@ Three lives, endless escalating storms. Wave 2 introduces telegraphed scissor st
 
 Seeds inside your live loop light up gold. The live catch preview shows exactly what closing now would earn, including the next chain multiplier and any trapped thorns. A cut flashes the old thread coral and bursts at the cutting threat, so mistakes are readable rather than mysterious.
 
+Either weave button can stay held when you release the other. Self-crossing loops use the same even-odd regions for their visual fill, preview, and harvest; two opposite-winding lobes still catch their seeds. Storm-clear bonuses are shown separately from the catch reward, and the corner counts lives numerically as well as with gems.
+
 ## Scoring
 
 A seed is worth 100, a captured thorn 350, and a catch of `n` objects adds `15 × n²`. The entire catch is multiplied by your chain (up to ×5); the next catch must arrive within 11 seconds. Clearing a storm pays a bonus and raises the next harvest target. Touching a thorn, or letting a thorn/scissor storm cut your live thread, costs one life and resets the chain.
