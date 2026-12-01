@@ -1,9 +1,20 @@
 export class StormSound {
-  constructor() { this.context = null; this.muted = false; }
+  constructor() { this.context = null; this.master = null; this._muted = false; }
+
+  get muted() { return this._muted; }
+  set muted(value) {
+    this._muted = Boolean(value);
+    if (this.master) this.master.gain.setTargetAtTime(this._muted ? 0 : 1, this.context.currentTime, 0.008);
+  }
 
   unlock() {
-    if (!this.context) this.context = new AudioContext();
-    if (this.context.state === 'suspended') this.context.resume();
+    if (!this.context) {
+      try { this.context = new AudioContext(); } catch { return; }
+      this.master = this.context.createGain();
+      this.master.gain.value = this.muted ? 0 : 1;
+      this.master.connect(this.context.destination);
+    }
+    if (this.context.state === 'suspended') this.context.resume().catch(() => {});
   }
 
   tone(frequency, duration, type = 'sine', volume = 0.06, delay = 0) {
@@ -17,7 +28,8 @@ export class StormSound {
     envelope.gain.setValueAtTime(0, start);
     envelope.gain.linearRampToValueAtTime(volume, start + 0.01);
     envelope.gain.exponentialRampToValueAtTime(0.001, start + duration);
-    oscillator.connect(envelope).connect(this.context.destination);
+    oscillator.connect(envelope).connect(this.master);
+    oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
   }

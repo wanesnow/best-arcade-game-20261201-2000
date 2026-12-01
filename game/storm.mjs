@@ -32,6 +32,7 @@ export class StormGarden {
     this.seeds = [];
     this.thorns = [];
     this.rifts = [];
+    this.scissorCount = 0;
     this.particles = [];
     this.flashes = [];
     this.messages = [];
@@ -104,7 +105,7 @@ export class StormGarden {
     }
     this.nextRift -= delta;
     if (this.wave >= 2 && this.nextRift <= 0) {
-      this.rifts.push({ y: FIELD.top + 110 + this.random() * 290, x: FIELD.left - 20, warning: 2, age: 0 });
+      this.spawnScissorStorm();
       this.playSound('rift');
       this.nextRift = Math.max(7, 18 - this.wave);
     }
@@ -243,9 +244,26 @@ export class StormGarden {
     for (const rift of this.rifts) {
       rift.age += delta;
       if (rift.warning > 0) rift.warning -= delta;
+      else if (rift.axis === 'y') rift.y += (160 + Math.min(this.wave, 20) * 8) * delta;
       else rift.x += (160 + Math.min(this.wave, 20) * 8) * delta;
     }
-    this.rifts = this.rifts.filter(rift => rift.x < FIELD.right + 40);
+    this.rifts = this.rifts.filter(rift => rift.axis === 'y' ? rift.y < FIELD.bottom + 40 : rift.x < FIELD.right + 40);
+  }
+
+  spawnScissorStorm() {
+    const vertical = this.wave >= 4 && (this.wave + this.scissorCount) % 2 === 0;
+    this.rifts.push({
+      x: vertical ? FIELD.left + 210 + this.random() * 728 : FIELD.left - 20,
+      y: vertical ? FIELD.top - 20 : FIELD.top + 110 + this.random() * 290,
+      axis: vertical ? 'y' : 'x', warning: 2, age: 0,
+    });
+    this.scissorCount++;
+  }
+
+  scissorTouchesPoint(rift, point, tolerance = 10, halfLength = 60) {
+    const travelAxis = rift.axis === 'y' ? 'y' : 'x';
+    const bladeAxis = travelAxis === 'x' ? 'y' : 'x';
+    return Math.abs(point[travelAxis] - rift[travelAxis]) < tolerance && Math.abs(point[bladeAxis] - rift[bladeAxis]) < halfLength;
   }
 
   checkCollisions() {
@@ -262,12 +280,12 @@ export class StormGarden {
     }
     for (const rift of this.rifts) {
       if (rift.warning > 0) continue;
-      if (Math.abs(rift.x - this.player.x) < 16 && Math.abs(rift.y - this.player.y) < 67) {
+      if (this.scissorTouchesPoint(rift, this.player, 16, 67)) {
         this.loseLife('A SCISSOR STORM HIT YOUR SHUTTLE', rift); return;
       }
       if (this.thread) {
         for (const point of this.thread.points) {
-          if (Math.abs(point.x - rift.x) < 10 && Math.abs(point.y - rift.y) < 60) {
+          if (this.scissorTouchesPoint(rift, point)) {
             this.loseLife('A SCISSOR STORM CUT YOUR THREAD', rift); return;
           }
         }
@@ -307,11 +325,12 @@ export class StormGarden {
     this.seeds = [];
     this.thorns = [];
     this.rifts = [];
+    this.scissorCount = 0;
     this.player.immune = 2.5;
     this.nextThorn = 7;
     this.nextRift = this.wave === 2 ? 4.5 : 3.5;
     this.populateWave();
-    this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : 'THE WILD GROWS RESTLESS', remaining: 2.5, bonus: clearBonus };
+    this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : this.wave === 4 ? 'TWO-WAY SCISSOR STORMS' : 'THE WILD GROWS RESTLESS', remaining: 2.5, bonus: clearBonus };
     this.playSound('wave');
   }
 

@@ -271,26 +271,55 @@ export class LoomRenderer {
   }
 
   drawRifts(state) {
-    const context = this.context;
     for (const rift of state.rifts) {
-      if (rift.warning > 0) {
-        context.fillStyle = '#ff807d0b';
-        context.fillRect(FIELD.left, rift.y - 60, FIELD.right - FIELD.left, 120);
-        context.strokeStyle = '#ff807d55'; context.lineWidth = 1; context.setLineDash([8, 9]);
-        context.beginPath(); context.moveTo(FIELD.left, rift.y); context.lineTo(FIELD.right, rift.y); context.stroke(); context.setLineDash([]);
-        context.strokeStyle = '#ff807d25';
-        for (const offset of [-60, 60]) {
-          context.beginPath(); context.moveTo(FIELD.left, rift.y + offset); context.lineTo(FIELD.right, rift.y + offset); context.stroke();
-        }
-        this.text('SCISSOR STORM  › › ›', 210, rift.y - 17, 11, PALETTE.coral, 'center', 700, 1);
-      } else {
-        context.strokeStyle = '#ff807d30'; context.lineWidth = 14;
-        context.beginPath(); context.moveTo(rift.x, rift.y - 61); context.lineTo(rift.x, rift.y + 61); context.stroke();
-        context.strokeStyle = PALETTE.coral; context.lineWidth = 3; context.stroke();
-        this.drawDiamond(rift.x, rift.y - 60, 8, PALETTE.coral, '#ffd0b1');
-        this.drawDiamond(rift.x, rift.y + 60, 8, PALETTE.coral, '#ffd0b1');
-      }
+      if (rift.warning > 0) this.drawScissorWarning(rift);
+      else this.drawScissorBlade(rift);
     }
+  }
+
+  drawScissorWarning(rift) {
+    const context = this.context;
+    const vertical = rift.axis === 'y';
+    context.fillStyle = '#ff807d1a';
+    if (vertical) context.fillRect(rift.x - 60, FIELD.top, 120, FIELD.bottom - FIELD.top);
+    else context.fillRect(FIELD.left, rift.y - 60, FIELD.right - FIELD.left, 120);
+    for (const offset of [-60, 0, 60]) {
+      context.strokeStyle = offset === 0 ? '#ff807d99' : '#ff807d55';
+      context.lineWidth = 1;
+      context.setLineDash(offset === 0 ? [8, 9] : []);
+      context.beginPath();
+      if (vertical) { context.moveTo(rift.x + offset, FIELD.top); context.lineTo(rift.x + offset, FIELD.bottom); }
+      else { context.moveTo(FIELD.left, rift.y + offset); context.lineTo(FIELD.right, rift.y + offset); }
+      context.stroke();
+    }
+    context.setLineDash([]);
+    context.strokeStyle = PALETTE.coral; context.lineWidth = 2;
+    for (let marker = 0; marker < 3; marker++) {
+      const leading = (vertical ? FIELD.top + 56 : FIELD.left + 40) + marker * 13;
+      context.beginPath();
+      if (vertical) { context.moveTo(rift.x - 6, leading - 4); context.lineTo(rift.x, leading + 3); context.lineTo(rift.x + 6, leading - 4); }
+      else { context.moveTo(leading - 4, rift.y - 6); context.lineTo(leading + 3, rift.y); context.lineTo(leading - 4, rift.y + 6); }
+      context.stroke();
+    }
+    const label = `SCISSOR  ${rift.warning.toFixed(1)}s`;
+    this.text(label, vertical ? rift.x : 210, vertical ? FIELD.top + 30 : rift.y - 17, 12, PALETTE.coral, 'center', 700, 1);
+  }
+
+  drawScissorBlade(rift) {
+    const context = this.context;
+    const vertical = rift.axis === 'y';
+    const first = { x: rift.x - (vertical ? 61 : 0), y: rift.y - (vertical ? 0 : 61) };
+    const second = { x: rift.x + (vertical ? 61 : 0), y: rift.y + (vertical ? 0 : 61) };
+    context.strokeStyle = '#ff807d30'; context.lineWidth = 14;
+    context.beginPath(); context.moveTo(first.x, first.y); context.lineTo(second.x, second.y); context.stroke();
+    context.strokeStyle = PALETTE.coral; context.lineWidth = 3; context.stroke();
+    this.drawDiamond(first.x, first.y, 8, PALETTE.coral, '#ffd0b1');
+    this.drawDiamond(second.x, second.y, 8, PALETTE.coral, '#ffd0b1');
+    context.strokeStyle = '#ffbfa7'; context.lineWidth = 2;
+    context.beginPath();
+    if (vertical) { context.moveTo(rift.x - 6, rift.y + 9); context.lineTo(rift.x, rift.y + 16); context.lineTo(rift.x + 6, rift.y + 9); }
+    else { context.moveTo(rift.x + 9, rift.y - 6); context.lineTo(rift.x + 16, rift.y); context.lineTo(rift.x + 9, rift.y + 6); }
+    context.stroke();
   }
 
   drawParticles(state) {
