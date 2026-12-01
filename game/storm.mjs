@@ -37,6 +37,8 @@ export class StormGarden {
     this.messages = [];
     this.shake = 0;
     this.lastCatch = null;
+    this.shuttleWake = [];
+    this.nextWake = 0;
     this.deathReason = '';
     this.banner = { text: 'STORM 01', subtitle: 'CLOSE A LOOP. CATCH THE WILD.', remaining: 2.3 };
     this.nextSeed = 1;
@@ -53,7 +55,7 @@ export class StormGarden {
       const radius = 25 + this.random() * 112;
       this.spawnSeed(center.x + Math.cos(angle) * radius, center.y + Math.sin(angle) * radius);
     }
-    const positions = [{ x: 140, y: 238 }, { x: 1140, y: 540 }, { x: 985, y: 594 }, { x: 640, y: 192 }];
+    const positions = [{ x: 140, y: 238 }, { x: 1140, y: 540 }, { x: 985, y: 594 }, { x: 640, y: 192 }, { x: 175, y: 598 }, { x: 1125, y: 210 }, { x: 310, y: 191 }, { x: 988, y: 186 }, { x: 885, y: 638 }, { x: 378, y: 633 }];
     for (let index = 0; index < Math.min(3 + this.wave, 10); index++) {
       const point = positions[index % positions.length];
       this.spawnThorn(point.x + (this.random() - 0.5) * 45, point.y + (this.random() - 0.5) * 25, index);
@@ -80,6 +82,11 @@ export class StormGarden {
     if (this.banner) { this.banner.remaining -= delta; if (this.banner.remaining <= 0) this.banner = null; }
     this.updateEffects(delta);
     this.movePlayer(delta, input);
+    this.nextWake -= delta;
+    if (this.nextWake <= 0) {
+      this.shuttleWake.push({ x: this.player.x, y: this.player.y, angle: this.player.angle, age: 0, weaving: Boolean(this.thread) });
+      this.nextWake = 0.035;
+    }
     if (!input.held) this.waitForRelease = false;
     if (input.pressed && !this.waitForRelease) this.beginThread();
     if (this.thread) this.extendThread(delta, input);
@@ -98,6 +105,7 @@ export class StormGarden {
     this.nextRift -= delta;
     if (this.wave >= 2 && this.nextRift <= 0) {
       this.rifts.push({ y: FIELD.top + 110 + this.random() * 290, x: FIELD.left - 20, warning: 2, age: 0 });
+      this.playSound('rift');
       this.nextRift = Math.max(7, 18 - this.wave);
     }
     if (this.captured >= this.goal && this.mode === 'playing') this.advanceStorm();
@@ -145,11 +153,23 @@ export class StormGarden {
     }
   }
 
-  harvestLoop() {
-    const polygon = [...this.thread.points, this.thread.anchor];
+  evaluateLoop(polygon) {
     const seeds = this.seeds.filter(seed => pointInLoop(seed, polygon));
     const thorns = this.thorns.filter(thorn => thorn.age > 1.2 && pointInLoop(thorn, polygon));
     const count = seeds.length + thorns.length;
+    const combo = Math.min(this.combo + 1, 5);
+    const score = (seeds.length * 100 + thorns.length * 350 + count * count * 15) * combo;
+    return { seeds, thorns, count, combo, score };
+  }
+
+  previewLiveCatch() {
+    if (!this.thread || this.thread.length < 120) return null;
+    return this.evaluateLoop([...this.thread.points, this.player, this.thread.anchor]);
+  }
+
+  harvestLoop() {
+    const polygon = [...this.thread.points, this.thread.anchor];
+    const { seeds, thorns, count, combo, score: earned } = this.evaluateLoop(polygon);
     const center = polygon.reduce((sum, point) => ({ x: sum.x + point.x / polygon.length, y: sum.y + point.y / polygon.length }), { x: 0, y: 0 });
     this.flashes.push({ points: polygon, age: 0, life: 0.95, success: count > 0 });
     this.thread = null;
@@ -158,10 +178,9 @@ export class StormGarden {
       this.playSound('cancel');
       return;
     }
-    this.combo = Math.min(this.combo + 1, 5);
+    this.combo = combo;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     this.comboTimer = 11;
-    const earned = (seeds.length * 100 + thorns.length * 350 + count * count * 15) * this.combo;
     this.score += earned;
     this.captured += seeds.length;
     this.totalCaptured += seeds.length;
@@ -215,7 +234,7 @@ export class StormGarden {
     for (const rift of this.rifts) {
       rift.age += delta;
       if (rift.warning > 0) rift.warning -= delta;
-      else rift.x += (160 + this.wave * 8) * delta;
+      else rift.x += (160 + Math.min(this.wave, 20) * 8) * delta;
     }
     this.rifts = this.rifts.filter(rift => rift.x < FIELD.right + 40);
   }
@@ -251,12 +270,14 @@ export class StormGarden {
     this.lives--;
     this.combo = 0;
     this.comboTimer = 0;
+    if (this.thread) this.flashes.push({ points: [...this.thread.points, this.player], age: 0, life: 0.75, success: false, kind: 'cut' });
     this.thread = null;
     this.waitForRelease = true;
     this.player.immune = 2.5;
     this.shake = 10;
     this.deathReason = reason;
     this.burst(this.player.x, this.player.y, '#ff897f', 35);
+    this.burst(threat.x, threat.y, '#ff897f', 18);
     this.message(reason, 640, 235, '#ffb0a1', 2, 17);
     if (this.thorns.includes(threat)) this.thorns = this.thorns.filter(thorn => thorn !== threat);
     if (this.lives === 0) {
@@ -269,7 +290,7 @@ export class StormGarden {
     this.wave++;
     this.waveTime = 0;
     this.captured = 0;
-    this.goal = 18 + (this.wave - 1) * 4;
+    this.goal = Math.min(18 + (this.wave - 1) * 4, 42);
     this.score += 1000 * (this.wave - 1);
     this.best = Math.max(this.best, this.score);
     this.thread = null;
@@ -278,7 +299,7 @@ export class StormGarden {
     this.rifts = [];
     this.player.immune = 2.5;
     this.nextThorn = 7;
-    this.nextRift = 12;
+    this.nextRift = this.wave === 2 ? 4.5 : 3.5;
     this.populateWave();
     this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : 'THE WILD GROWS RESTLESS', remaining: 2.5 };
     this.playSound('wave');
@@ -297,6 +318,8 @@ export class StormGarden {
   }
 
   updateEffects(delta) {
+    for (const mark of this.shuttleWake) mark.age += delta;
+    this.shuttleWake = this.shuttleWake.filter(mark => mark.age < 0.28);
     for (const particle of this.particles) { particle.age += delta; particle.x += particle.vx * delta; particle.y += particle.vy * delta; particle.vx *= Math.exp(-delta * 2); particle.vy *= Math.exp(-delta * 2); }
     this.particles = this.particles.filter(particle => particle.age < particle.life);
     for (const flash of this.flashes) flash.age += delta;

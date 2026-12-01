@@ -1,4 +1,4 @@
-import { FIELD, distance } from './geometry.mjs';
+import { FIELD, distance, clamp } from './geometry.mjs';
 
 const PALETTE = { ink: '#0b1822', panel: '#112632', line: '#31505a', cream: '#fff1d0', gold: '#f4c46a', mint: '#8aefc8', coral: '#ff807d', muted: '#91afb4' };
 
@@ -91,11 +91,14 @@ export class LoomRenderer {
     if (state.shake > 0 && state.mode === 'playing') context.translate(Math.sin(ambientTime * 82) * state.shake, Math.cos(ambientTime * 67) * state.shake * 0.6);
     this.drawRifts(state);
     this.drawLoopFlashes(state);
+    const preview = state.previewLiveCatch();
     if (state.thread) this.drawThread(state);
-    for (const seed of state.seeds) this.drawSeed(seed, ambientTime);
-    for (const thorn of state.thorns) this.drawThorn(thorn, ambientTime);
+    for (const seed of state.seeds) this.drawSeed(seed, ambientTime, preview?.seeds.includes(seed));
+    for (const thorn of state.thorns) this.drawThorn(thorn, ambientTime, preview?.thorns.includes(thorn));
+    this.drawShuttleWake(state);
     this.drawShuttle(state, ambientTime);
     this.drawParticles(state);
+    if (preview?.count) this.drawCatchPreview(state, preview);
     context.restore();
     this.drawFooter(state, muted);
     if (state.mode === 'playing') this.drawWaveBanner(state);
@@ -119,7 +122,7 @@ export class LoomRenderer {
     }
   }
 
-  drawSeed(seed, time) {
+  drawSeed(seed, time, enclosed = false) {
     const context = this.context;
     const bob = Math.sin(time * 2 + seed.phase) * 2;
     const size = 8 + Math.sin(time * 3 + seed.phase) * 0.8;
@@ -128,9 +131,9 @@ export class LoomRenderer {
     context.rotate(Math.sin(time + seed.phase) * 0.25);
     context.globalAlpha = Math.min(seed.age / 0.45, 1);
     const halo = context.createRadialGradient(0, 0, 0, 0, 0, 27);
-    halo.addColorStop(0, '#83edc530'); halo.addColorStop(1, '#83edc500');
+    halo.addColorStop(0, enclosed ? '#f4c46a55' : '#83edc530'); halo.addColorStop(1, '#83edc500');
     context.fillStyle = halo; context.beginPath(); context.arc(0, 0, 27, 0, Math.PI * 2); context.fill();
-    context.fillStyle = '#295a54'; context.strokeStyle = '#8aefc8'; context.lineWidth = 1.5;
+    context.fillStyle = enclosed ? '#52604b' : '#295a54'; context.strokeStyle = enclosed ? '#ffe8a3' : '#8aefc8'; context.lineWidth = enclosed ? 2 : 1.5;
     context.beginPath();
     context.moveTo(0, -size - 3);
     context.bezierCurveTo(size + 8, -size, size + 9, size - 1, 0, size + 3);
@@ -142,7 +145,7 @@ export class LoomRenderer {
     context.restore();
   }
 
-  drawThorn(thorn, time) {
+  drawThorn(thorn, time, enclosed = false) {
     const context = this.context;
     context.save();
     context.translate(thorn.x, thorn.y);
@@ -168,6 +171,16 @@ export class LoomRenderer {
     context.closePath(); context.fill(); context.stroke();
     context.fillStyle = '#101e27'; context.beginPath(); context.arc(0, 0, 7, 0, Math.PI * 2); context.fill();
     context.fillStyle = '#ffbfa7'; context.beginPath(); context.arc(0, 0, 3, 0, Math.PI * 2); context.fill();
+    if (thorn.kind === 'hunter') {
+      context.save(); context.rotate(thorn.angle - time * 0.48 - thorn.phase);
+      context.fillStyle = '#fff1d0';
+      context.beginPath(); context.moveTo(11, 0); context.lineTo(2, -4); context.lineTo(2, 4); context.closePath(); context.fill();
+      context.restore();
+    }
+    if (enclosed) {
+      context.strokeStyle = PALETTE.gold; context.lineWidth = 1; context.setLineDash([3, 6]);
+      context.beginPath(); context.arc(0, 0, 30, 0, Math.PI * 2); context.stroke();
+    }
     context.restore();
   }
 
@@ -197,6 +210,26 @@ export class LoomRenderer {
     if (!state.thread && state.mode === 'playing' && state.time < 8) this.text('YOU / SHUTTLE', player.x, player.y + 48, 11, PALETTE.cream, 'center', 700, 1);
   }
 
+  drawShuttleWake(state) {
+    const context = this.context;
+    for (const mark of state.shuttleWake) {
+      context.save(); context.translate(mark.x, mark.y); context.rotate(mark.angle + Math.PI / 2);
+      context.globalAlpha = (1 - mark.age / 0.28) * 0.18;
+      this.drawDiamond(0, 0, 12 - mark.age * 19, mark.weaving ? PALETTE.gold : PALETTE.mint, null);
+      context.restore();
+    }
+  }
+
+  drawCatchPreview(state, preview) {
+    const context = this.context;
+    const x = clamp(state.player.x, FIELD.left + 130, FIELD.right - 130);
+    const y = state.player.y > FIELD.top + 115 ? state.player.y - 94 : state.player.y + 43;
+    this.rounded(context, x - 122, y, 244, 57, 10, '#0b1822ed', '#b09f74');
+    const harvest = `${preview.seeds.length} SEED${preview.seeds.length === 1 ? '' : 'S'}${preview.thorns.length ? ` + ${preview.thorns.length} THORN${preview.thorns.length === 1 ? '' : 'S'}` : ''}`;
+    this.text(harvest, x, y + 17, 11, PALETTE.mint, 'center', 700, 1);
+    this.text(`CLOSE FOR +${preview.score.toLocaleString('en-US')}  ×${preview.combo}`, x, y + 39, 16, PALETTE.gold, 'center', 700);
+  }
+
   loopPath(points) {
     const context = this.context;
     context.beginPath();
@@ -207,7 +240,7 @@ export class LoomRenderer {
     const context = this.context;
     const thread = state.thread;
     const points = [...thread.points, state.player];
-    this.loopPath(points); context.closePath(); context.fillStyle = '#f4c46a0b'; context.fill();
+    this.loopPath(points); context.closePath(); context.fillStyle = '#f4c46a0b'; context.fill('evenodd');
     this.loopPath(points); context.lineWidth = 11; context.strokeStyle = '#f4c46a12'; context.stroke();
     this.loopPath(points); context.lineWidth = 5; context.strokeStyle = '#f4c46a35'; context.stroke();
     this.loopPath(points); context.lineWidth = 2.2; context.strokeStyle = thread.length / state.threadLimit > 0.84 ? PALETTE.coral : '#ffe6a4'; context.stroke();
@@ -228,8 +261,9 @@ export class LoomRenderer {
       const opacity = 1 - flash.age / flash.life;
       context.save(); context.globalAlpha = opacity;
       this.loopPath(flash.points); context.closePath();
-      context.fillStyle = flash.success ? '#8aefc829' : '#f4c46a10'; context.fill();
-      context.strokeStyle = flash.success ? '#a3ffe1' : PALETTE.gold; context.lineWidth = 3; context.stroke();
+      context.fillStyle = flash.success ? '#8aefc829' : '#f4c46a10';
+      if (flash.kind !== 'cut') context.fill('evenodd');
+      context.strokeStyle = flash.kind === 'cut' ? PALETTE.coral : flash.success ? '#a3ffe1' : PALETTE.gold; context.lineWidth = flash.kind === 'cut' ? 4 : 3; context.stroke();
       context.restore();
     }
   }
@@ -238,8 +272,14 @@ export class LoomRenderer {
     const context = this.context;
     for (const rift of state.rifts) {
       if (rift.warning > 0) {
+        context.fillStyle = '#ff807d0b';
+        context.fillRect(FIELD.left, rift.y - 60, FIELD.right - FIELD.left, 120);
         context.strokeStyle = '#ff807d55'; context.lineWidth = 1; context.setLineDash([8, 9]);
         context.beginPath(); context.moveTo(FIELD.left, rift.y); context.lineTo(FIELD.right, rift.y); context.stroke(); context.setLineDash([]);
+        context.strokeStyle = '#ff807d25';
+        for (const offset of [-60, 60]) {
+          context.beginPath(); context.moveTo(FIELD.left, rift.y + offset); context.lineTo(FIELD.right, rift.y + offset); context.stroke();
+        }
         this.text('SCISSOR STORM  › › ›', 210, rift.y - 17, 11, PALETTE.coral, 'center', 700, 1);
       } else {
         context.strokeStyle = '#ff807d30'; context.lineWidth = 14;

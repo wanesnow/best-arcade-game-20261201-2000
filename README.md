@@ -19,6 +19,8 @@ Run `node serve.ts --port 8080` and open `http://localhost:8080`, or serve `game
 
 Three lives, endless escalating storms. Wave 2 introduces telegraphed scissor storms; wave 3 awakens pursuing hunter thorns. Each life lost has an explicit cause and a 2.5-second grace period. Thread has a visible length budget; releasing an open loop safely cancels it.
 
+Seeds inside your live loop light up gold. The live catch preview shows exactly what closing now would earn, including the next chain multiplier and any trapped thorns. A cut flashes the old thread coral and bursts at the cutting threat, so mistakes are readable rather than mysterious.
+
 ## Scoring
 
 A seed is worth 100, a captured thorn 350, and a catch of `n` objects adds `15 × n²`. The entire catch is multiplied by your chain (up to ×5); the next catch must arrive within 11 seconds. Clearing a storm pays a bonus and raises the next harvest target. Touching a thorn, or letting a thorn/scissor storm cut your live thread, costs one life and resets the chain.

@@ -29,5 +29,6 @@ export class StormSound {
     if (event === 'hit') { this.tone(100, 0.3, 'sawtooth', 0.08); this.tone(65, 0.4, 'triangle', 0.1); }
     if (event === 'wave') [330, 440, 660].forEach((note, index) => this.tone(note, 0.5, 'triangle', 0.055, index * 0.13));
     if (event === 'over') [330, 260, 165].forEach((note, index) => this.tone(note, 0.5, 'triangle', 0.06, index * 0.18));
+    if (event === 'rift') [180, 240, 180].forEach((note, index) => this.tone(note, 0.16, 'triangle', 0.045, index * 0.17));
   }
 }
