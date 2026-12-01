@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1822">
+  <title>STORMLOOM — weave the wild</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./cabinet.css">
+</head>
+<body>
+  <main id="cabinet" aria-label="Stormloom arcade game">
+    <canvas id="stormloom" width="1280" height="800" tabindex="0" aria-label="Hold Space or mouse to draw a loop around storm seeds. Return to the anchor to harvest. Mouse or arrows move. Enter starts. Escape pauses."></canvas>
+    <span class="sr-only" id="status" role="status" aria-live="polite">Stormloom. Press Enter to start.</span>
+  </main>
+  <script type="module" src="./main.mjs"></script>
+</body>
+</html>

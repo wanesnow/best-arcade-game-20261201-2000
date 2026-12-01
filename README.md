@@ -1,4 +1,4 @@
-# Arcade Game — best-arcade-game-20261201-2000
+# Stormloom — weave the wild
 
 [![make.fun](https://make.fun/badge/best-arcade-game-20261201-2000.svg)](https://make.fun/c/best-arcade-game-20261201-2000)
 [![rank](https://make.fun/badge/best-arcade-game-20261201-2000/wanesnow/best-arcade-game-20261201-2000/rank.svg)](https://make.fun/c/best-arcade-game-20261201-2000)
@@ -6,4 +6,23 @@
 
 An original arcade game for the [make.fun](https://make.fun/c/best-arcade-game-20261201-2000) bounty best-arcade-game-20261201-2000. It runs in a desktop browser from static files with no network request, played with keyboard and mouse.
 
-The game itself is being built fresh in this repository — see `game/` once the first playable version lands.
+You are a little shuttle in an untamed sky. Hold to lay a gold thread, loop around mint storm seeds, and return to your anchor to harvest. Coral thorns cut live thread — but trapping one pays extra. A big catch earns a group bonus; consecutive catches build a timed chain up to ×5.
+
+## Play
+
+Run `node serve.ts --port 8080` and open `http://localhost:8080`, or serve `game/` with any static HTTP server. No install, build, remote assets, or network calls are required. The game uses original procedural Canvas art and synthesized audio.
+
+- Mouse or WASD/arrows: steer the shuttle.
+- Hold Space or left mouse: weave. Return to the gold anchor to close the loop.
+- Enter/click: start; Enter/R: restart instantly.
+- Escape/P: pause; M: mute. Best score and mute preference save locally when storage is available.
+
+Three lives, endless escalating storms. Wave 2 introduces telegraphed scissor storms; wave 3 awakens pursuing hunter thorns. Each life lost has an explicit cause and a 2.5-second grace period. Thread has a visible length budget; releasing an open loop safely cancels it.
+
+## Scoring
+
+A seed is worth 100, a captured thorn 350, and a catch of `n` objects adds `15 × n²`. The entire catch is multiplied by your chain (up to ×5); the next catch must arrive within 11 seconds. Clearing a storm pays a bonus and raises the next harvest target. Touching a thorn, or letting a thorn/scissor storm cut your live thread, costs one life and resets the chain.
+
+## Hand-in
+
+`MAKEFUN_OUTPUT_DIR=out node main.ts` copies the static game and four real browser screenshots, then writes the canonical dossier using the unchanged required library. The hand-in is deterministic and uses only Node's standard library. All game source is original, split into controls, simulation, geometry, audio, and renderer modules.

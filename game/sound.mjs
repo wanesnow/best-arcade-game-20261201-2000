@@ -1,0 +1,33 @@
+export class StormSound {
+  constructor() { this.context = null; this.muted = false; }
+
+  unlock() {
+    if (!this.context) this.context = new AudioContext();
+    if (this.context.state === 'suspended') this.context.resume();
+  }
+
+  tone(frequency, duration, type = 'sine', volume = 0.06, delay = 0) {
+    if (!this.context || this.muted) return;
+    const start = this.context.currentTime + delay;
+    const oscillator = this.context.createOscillator();
+    const envelope = this.context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.75, start + duration);
+    envelope.gain.setValueAtTime(0, start);
+    envelope.gain.linearRampToValueAtTime(volume, start + 0.01);
+    envelope.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    oscillator.connect(envelope).connect(this.context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.02);
+  }
+
+  play(event) {
+    if (event === 'weave') this.tone(220, 0.15, 'triangle', 0.035);
+    if (event === 'cancel') this.tone(170, 0.12, 'triangle', 0.025);
+    if (event === 'harvest') [440, 554, 659, 880].forEach((note, index) => this.tone(note, 0.28, 'sine', 0.06, index * 0.055));
+    if (event === 'hit') { this.tone(100, 0.3, 'sawtooth', 0.08); this.tone(65, 0.4, 'triangle', 0.1); }
+    if (event === 'wave') [330, 440, 660].forEach((note, index) => this.tone(note, 0.5, 'triangle', 0.055, index * 0.13));
+    if (event === 'over') [330, 260, 165].forEach((note, index) => this.tone(note, 0.5, 'triangle', 0.06, index * 0.18));
+  }
+}
