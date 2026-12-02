@@ -1,5 +1,6 @@
 import { pointInLoop } from './geometry.mjs';
 import { drawHarvestRosettes } from './harvest-stitches.mjs';
+import { drawStormSeedPod } from './storm-sprites.mjs';
 
 const LESSON_ROUTE = [{ x: -53, y: 27 }, { x: -53, y: -27 }, { x: 53, y: -27 }, { x: 53, y: 27 }, { x: -53, y: 27 }];
 const LESSON_PODS = [{ x: -18, y: -3 }, { x: 18, y: 3 }];
@@ -30,12 +31,7 @@ function strokeLessonThread(context, points) {
 }
 
 function drawLessonPod(context, pod, enclosed) {
-  context.fillStyle = enclosed ? '#f4c46a30' : '#8aefc830';
-  context.strokeStyle = enclosed ? '#ffe6a4' : '#8aefc8';
-  context.lineWidth = 1.4;
-  context.beginPath(); context.arc(pod.x, pod.y, 9, 0, Math.PI * 2); context.fill(); context.stroke();
-  context.fillStyle = '#fff1d0';
-  context.fillRect(pod.x - 1, pod.y - 3, 2, 6);
+  drawStormSeedPod(context, { ...pod, phase: 0, age: 1 }, 0, enclosed);
 }
 
 function drawLessonShuttle(context, tip) {

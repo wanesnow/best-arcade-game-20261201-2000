@@ -33,10 +33,12 @@ Successful catches briefly bloom into stitched mint rosettes; tamed thorns make 
 
 The title screen teaches the same rule with three moving thread diagrams: hold and weave, loop the seeds, then return to the gold anchor. The lesson is a drawing, not a forced tutorial; Enter or click starts immediately.
 
+Filled mint seedpods and faceted coral cutting thorns keep targets distinct at a glance. Enclosing a pod turns it gold; enclosing a thorn marks its spindle with a gold ring. Hunter thorns retain a directional eye, and newly arriving hazards retain their visible spawn warning.
+
 ## Scoring
 
 A seed is worth 100, a captured thorn 350, and a catch of `n` objects adds `15 × n²`. The entire catch is multiplied by your chain (up to ×5); the next catch must arrive within 11 seconds. Clearing a storm pays a bonus and raises the next harvest target. Touching a thorn, or letting a thorn/scissor storm cut your live thread, costs one life and resets the chain.
 
 ## Hand-in
 
-`MAKEFUN_OUTPUT_DIR=out node main.ts` copies the static game and four real browser screenshots, then writes the canonical dossier using the unchanged required library. The hand-in is deterministic and uses only Node's standard library. Original game source is split by job: controls, simulation, geometry, seed formations, audio, renderer, harvest stitches, and the title lesson.
+`MAKEFUN_OUTPUT_DIR=out node main.ts` copies the static game and four real browser screenshots, then writes the canonical dossier using the unchanged required library. The hand-in is deterministic and uses only Node's standard library. Original game source is split by job: controls, simulation, geometry, seed formations, audio, renderer, storm sprites, harvest stitches, and the title lesson.

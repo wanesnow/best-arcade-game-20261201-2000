@@ -1,6 +1,7 @@
 import { FIELD, THREAD_TIP_SEGMENTS, THREAD_CUT_DISTANCE, THREAD_ALERT_DISTANCE, distance, clamp } from './geometry.mjs';
 import { drawHarvestRosettes } from './harvest-stitches.mjs';
 import { drawWeavingLesson } from './weave-lesson.mjs';
+import { drawStormSeedPod, drawCoralCuttingThorn } from './storm-sprites.mjs';
 
 const PALETTE = { ink: '#0b1822', panel: '#112632', line: '#31505a', cream: '#fff1d0', gold: '#f4c46a', mint: '#8aefc8', coral: '#ff807d', muted: '#91afb4' };
 
@@ -127,65 +128,11 @@ export class LoomRenderer {
   }
 
   drawSeed(seed, time, enclosed = false) {
-    const context = this.context;
-    const bob = Math.sin(time * 2 + seed.phase) * 2;
-    const size = 8 + Math.sin(time * 3 + seed.phase) * 0.8;
-    context.save();
-    context.translate(seed.x, seed.y + bob);
-    context.rotate(Math.sin(time + seed.phase) * 0.25);
-    context.globalAlpha = Math.min(seed.age / 0.45, 1);
-    const halo = context.createRadialGradient(0, 0, 0, 0, 0, 27);
-    halo.addColorStop(0, enclosed ? '#f4c46a55' : '#83edc530'); halo.addColorStop(1, '#83edc500');
-    context.fillStyle = halo; context.beginPath(); context.arc(0, 0, 27, 0, Math.PI * 2); context.fill();
-    context.fillStyle = enclosed ? '#52604b' : '#295a54'; context.strokeStyle = enclosed ? '#ffe8a3' : '#8aefc8'; context.lineWidth = enclosed ? 2 : 1.5;
-    context.beginPath();
-    context.moveTo(0, -size - 3);
-    context.bezierCurveTo(size + 8, -size, size + 9, size - 1, 0, size + 3);
-    context.bezierCurveTo(-size - 9, size - 1, -size - 8, -size, 0, -size - 3);
-    context.fill(); context.stroke();
-    context.strokeStyle = '#cafbe5'; context.lineWidth = 1.5;
-    context.beginPath(); context.moveTo(0, -size + 2); context.lineTo(0, size - 2); context.stroke();
-    context.fillStyle = '#e9fff1'; context.fillRect(-2, -3, 4, 5);
-    context.restore();
+    drawStormSeedPod(this.context, seed, time, enclosed);
   }
 
   drawThorn(thorn, time, enclosed = false) {
-    const context = this.context;
-    context.save();
-    context.translate(thorn.x, thorn.y);
-    if (thorn.age < 1.2) {
-      context.strokeStyle = '#ff807d90'; context.lineWidth = 2; context.setLineDash([3, 5]);
-      context.beginPath(); context.arc(0, 0, 28 - thorn.age * 8, 0, Math.PI * 2); context.stroke(); context.setLineDash([]);
-      context.globalAlpha = 0.4 + thorn.age * 0.4;
-    }
-    context.rotate(time * 0.48 + thorn.phase);
-    const halo = context.createRadialGradient(0, 0, 0, 0, 0, 39);
-    halo.addColorStop(0, '#ff807d28'); halo.addColorStop(1, '#ff807d00');
-    context.fillStyle = halo; context.beginPath(); context.arc(0, 0, 39, 0, Math.PI * 2); context.fill();
-    context.fillStyle = '#582e39'; context.strokeStyle = PALETTE.coral; context.lineWidth = 2;
-    context.beginPath();
-    const spikes = thorn.kind === 'hunter' ? 4 : 5;
-    for (let index = 0; index < spikes * 2; index++) {
-      const angle = index / (spikes * 2) * Math.PI * 2;
-      const radius = index % 2 ? 9 : 22;
-      const spikeX = Math.cos(angle) * radius;
-      const spikeY = Math.sin(angle) * radius;
-      if (index === 0) context.moveTo(spikeX, spikeY); else context.lineTo(spikeX, spikeY);
-    }
-    context.closePath(); context.fill(); context.stroke();
-    context.fillStyle = '#101e27'; context.beginPath(); context.arc(0, 0, 7, 0, Math.PI * 2); context.fill();
-    context.fillStyle = '#ffbfa7'; context.beginPath(); context.arc(0, 0, 3, 0, Math.PI * 2); context.fill();
-    if (thorn.kind === 'hunter') {
-      context.save(); context.rotate(thorn.angle - time * 0.48 - thorn.phase);
-      context.fillStyle = '#fff1d0';
-      context.beginPath(); context.moveTo(11, 0); context.lineTo(2, -4); context.lineTo(2, 4); context.closePath(); context.fill();
-      context.restore();
-    }
-    if (enclosed) {
-      context.strokeStyle = PALETTE.gold; context.lineWidth = 1; context.setLineDash([3, 6]);
-      context.beginPath(); context.arc(0, 0, 30, 0, Math.PI * 2); context.stroke();
-    }
-    context.restore();
+    drawCoralCuttingThorn(this.context, thorn, time, enclosed);
   }
 
   drawDiamond(positionX, positionY, size, fill, stroke) {
