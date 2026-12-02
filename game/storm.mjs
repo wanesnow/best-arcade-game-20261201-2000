@@ -191,7 +191,8 @@ export class StormGarden {
     const polygon = this.liveLoopPolygon();
     const { seeds, thorns, count, combo, score: earned } = this.evaluateLoop(polygon);
     const center = polygon.reduce((sum, point) => ({ x: sum.x + point.x / polygon.length, y: sum.y + point.y / polygon.length }), { x: 0, y: 0 });
-    this.flashes.push({ points: polygon, age: 0, life: 0.95, success: count > 0 });
+    const stitches = [...thorns, ...seeds].slice(0, 24).map(entity => ({ x: entity.x, y: entity.y, tamed: thorns.includes(entity) }));
+    this.flashes.push({ points: polygon, age: 0, life: 0.95, success: count > 0, stitches });
     this.thread = null;
     if (count === 0) {
       this.message('EMPTY LOOP', center.x, center.y, '#b6c6c9', 1.2);

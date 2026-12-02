@@ -29,10 +29,14 @@ Mouse weaving follows the physical button even if the browser hands off pointer 
 
 From storm 5, the seeds gather into petal drifts, braided lanes and twin orbits. Later cycles rotate the arrangements. The same one-rule loop catches them all: take a quick precision catch, or risk a larger weave across several groups. The first four storms keep their familiar learning layouts; scores, enemy caps and collision rules do not change.
 
+Successful catches briefly bloom into stitched mint rosettes; tamed thorns make gold flowers. These earned flourishes stay behind the live seeds and hazards and fade with the harvest flash. They never collide, cost thread, change scores or consume randomness.
+
+The title screen teaches the same rule with three moving thread diagrams: hold and weave, loop the seeds, then return to the gold anchor. The lesson is a drawing, not a forced tutorial; Enter or click starts immediately.
+
 ## Scoring
 
 A seed is worth 100, a captured thorn 350, and a catch of `n` objects adds `15 × n²`. The entire catch is multiplied by your chain (up to ×5); the next catch must arrive within 11 seconds. Clearing a storm pays a bonus and raises the next harvest target. Touching a thorn, or letting a thorn/scissor storm cut your live thread, costs one life and resets the chain.
 
 ## Hand-in
 
-`MAKEFUN_OUTPUT_DIR=out node main.ts` copies the static game and four real browser screenshots, then writes the canonical dossier using the unchanged required library. The hand-in is deterministic and uses only Node's standard library. All game source is original, split into controls, simulation, geometry, audio, and renderer modules.
+`MAKEFUN_OUTPUT_DIR=out node main.ts` copies the static game and four real browser screenshots, then writes the canonical dossier using the unchanged required library. The hand-in is deterministic and uses only Node's standard library. Original game source is split by job: controls, simulation, geometry, seed formations, audio, renderer, harvest stitches, and the title lesson.

@@ -1,4 +1,6 @@
 import { FIELD, THREAD_TIP_SEGMENTS, THREAD_CUT_DISTANCE, THREAD_ALERT_DISTANCE, distance, clamp } from './geometry.mjs';
+import { drawHarvestRosettes } from './harvest-stitches.mjs';
+import { drawWeavingLesson } from './weave-lesson.mjs';
 
 const PALETTE = { ink: '#0b1822', panel: '#112632', line: '#31505a', cream: '#fff1d0', gold: '#f4c46a', mint: '#8aefc8', coral: '#ff807d', muted: '#91afb4' };
 
@@ -284,6 +286,7 @@ export class LoomRenderer {
       context.fillStyle = flash.success ? '#8aefc829' : '#f4c46a10';
       if (flash.kind !== 'cut') context.fill('evenodd');
       context.strokeStyle = flash.kind === 'cut' ? PALETTE.coral : flash.success ? '#a3ffe1' : PALETTE.gold; context.lineWidth = flash.kind === 'cut' ? 4 : 3; context.stroke();
+      drawHarvestRosettes(context, flash);
       context.restore();
     }
   }
@@ -399,11 +402,7 @@ export class LoomRenderer {
     this.text('Stormloom', 640, 274, 75, PALETTE.cream, 'center', 500);
     this.text('Draw a loop. Catch the storm.', 640, 339, 23, PALETTE.gold, 'center', 500);
     const columns = [384, 640, 896];
-    for (let index = 0; index < 3; index++) {
-      context.strokeStyle = '#6d8985'; context.lineWidth = 1.2;
-      context.beginPath(); context.arc(columns[index], 412, 30, 0, Math.PI * 2); context.stroke();
-      this.text(String(index + 1), columns[index], 412, 26, PALETTE.gold, 'center');
-    }
+    drawWeavingLesson(context, columns, time);
     this.text('HOLD & WEAVE', 384, 464, 14, PALETTE.cream, 'center', 700, 1);
     this.text('LOOP THE SEEDS', 640, 464, 14, PALETTE.cream, 'center', 700, 1);
     this.text('RETURN & HARVEST', 896, 464, 14, PALETTE.cream, 'center', 700, 1);
