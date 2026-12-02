@@ -24,9 +24,10 @@ export class LoomControls {
       action('pointer', this.pointer);
       this.begin('pointer');
     });
-    canvas.addEventListener('pointerup', event => { if (event.button === 0) this.end('pointer'); });
-    canvas.addEventListener('pointercancel', () => this.end('pointer'));
-    canvas.addEventListener('lostpointercapture', () => this.end('pointer'));
+    window.addEventListener('pointerup', event => { if (event.button === 0) this.end('pointer'); });
+    window.addEventListener('pointercancel', () => this.end('pointer'));
+    window.addEventListener('pointermove', event => { if (this.pointerHeld && !(event.buttons & 1)) this.end('pointer'); });
+    canvas.addEventListener('lostpointercapture', event => { if (!(event.buttons & 1)) this.end('pointer'); });
     canvas.addEventListener('contextmenu', event => event.preventDefault());
     window.addEventListener('keydown', event => {
       const key = event.key.toLowerCase();
