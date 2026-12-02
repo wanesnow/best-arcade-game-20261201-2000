@@ -27,6 +27,8 @@ Either weave button can stay held when you release the other. Self-crossing loop
 
 Mouse weaving follows the physical button even if the browser hands off pointer capture. Releasing outside the canvas still ends the press, and re-entering after a missed release clears it; a separately held Space key stays independent.
 
+From storm 5, the seeds gather into petal drifts, braided lanes and twin orbits. Later cycles rotate the arrangements. The same one-rule loop catches them all: take a quick precision catch, or risk a larger weave across several groups. The first four storms keep their familiar learning layouts; scores, enemy caps and collision rules do not change.
+
 ## Scoring
 
 A seed is worth 100, a captured thorn 350, and a catch of `n` objects adds `15 × n²`. The entire catch is multiplied by your chain (up to ×5); the next catch must arrive within 11 seconds. Clearing a storm pays a bonus and raises the next harvest target. Touching a thorn, or letting a thorn/scissor storm cut your live thread, costs one life and resets the chain.

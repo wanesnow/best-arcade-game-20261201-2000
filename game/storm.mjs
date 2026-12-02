@@ -1,4 +1,5 @@
 import { FIELD, THREAD_CUT_DISTANCE, THREAD_ALERT_DISTANCE, clamp, distance, pointInLoop, nearestThreadSegment, polygonArea, seededRandom } from './geometry.mjs';
+import { stormSeedPosition, stormFormationTitle } from './seed-formations.mjs';
 
 export class StormGarden {
   constructor(playSound, best = 0) {
@@ -49,12 +50,10 @@ export class StormGarden {
   }
 
   populateWave() {
-    const centers = [{ x: 432, y: 336 }, { x: 724, y: 414 }, { x: 1000, y: 309 }];
-    for (let index = 0; index < 26 + Math.min(this.wave * 2, 12); index++) {
-      const center = centers[index % centers.length];
-      const angle = this.random() * Math.PI * 2;
-      const radius = 25 + this.random() * 112;
-      this.spawnSeed(center.x + Math.cos(angle) * radius, center.y + Math.sin(angle) * radius);
+    const seedCount = 26 + Math.min(this.wave * 2, 12);
+    for (let index = 0; index < seedCount; index++) {
+      const point = stormSeedPosition(this.wave, index, seedCount, this.random(), this.random());
+      this.spawnSeed(point.x, point.y);
     }
     const positions = [{ x: 140, y: 238 }, { x: 1140, y: 540 }, { x: 985, y: 594 }, { x: 640, y: 192 }, { x: 175, y: 598 }, { x: 1125, y: 210 }, { x: 310, y: 191 }, { x: 988, y: 186 }, { x: 885, y: 638 }, { x: 378, y: 633 }];
     for (let index = 0; index < Math.min(3 + this.wave, 10); index++) {
@@ -338,7 +337,7 @@ export class StormGarden {
     this.nextThorn = 7;
     this.nextRift = this.wave === 2 ? 4.5 : 3.5;
     this.populateWave();
-    this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : this.wave === 4 ? 'TWO-WAY SCISSOR STORMS' : 'THE WILD GROWS RESTLESS', remaining: 2.5, bonus: clearBonus };
+    this.banner = { text: `STORM ${String(this.wave).padStart(2, '0')}`, subtitle: this.wave === 2 ? 'SCISSOR STORMS INCOMING' : this.wave === 3 ? 'HUNTER THORNS AWAKEN' : this.wave === 4 ? 'TWO-WAY SCISSOR STORMS' : stormFormationTitle(this.wave), remaining: 2.5, bonus: clearBonus };
     this.playSound('wave');
   }
 
