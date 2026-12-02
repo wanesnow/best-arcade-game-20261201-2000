@@ -1,4 +1,4 @@
-import { FIELD, distance, clamp } from './geometry.mjs';
+import { FIELD, THREAD_TIP_SEGMENTS, THREAD_CUT_DISTANCE, THREAD_ALERT_DISTANCE, distance, clamp } from './geometry.mjs';
 
 const PALETTE = { ink: '#0b1822', panel: '#112632', line: '#31505a', cream: '#fff1d0', gold: '#f4c46a', mint: '#8aefc8', coral: '#ff807d', muted: '#91afb4' };
 
@@ -92,7 +92,8 @@ export class LoomRenderer {
     this.drawRifts(state);
     this.drawLoopFlashes(state);
     const preview = state.previewLiveCatch();
-    if (state.thread) this.drawThread(state, preview);
+    const threadThreats = state.previewThreadThreats();
+    if (state.thread) this.drawThread(state, preview, threadThreats);
     for (const seed of state.seeds) this.drawSeed(seed, ambientTime, preview?.seeds.includes(seed));
     for (const thorn of state.thorns) this.drawThorn(thorn, ambientTime, preview?.thorns.includes(thorn));
     this.drawShuttleWake(state);
@@ -100,7 +101,7 @@ export class LoomRenderer {
     this.drawParticles(state);
     if (preview?.count) this.drawCatchPreview(state, preview);
     context.restore();
-    this.drawFooter(state, muted);
+    this.drawFooter(state, muted, threadThreats.length > 0);
     if (state.mode === 'playing') this.drawWaveBanner(state);
     if (state.mode === 'title') this.drawTitle(ambientTime);
     if (state.mode === 'paused') this.drawPause();
@@ -116,10 +117,11 @@ export class LoomRenderer {
     this.text(String(state.best).padStart(6, '0'), 729, 72, 24, '#b0c5c4');
     this.text('STORM', 932, 31, 11, PALETTE.muted, 'left', 700, 2);
     this.text(String(state.wave).padStart(2, '0'), 932, 73, 35, PALETTE.gold);
-    this.text(`LIVES ${state.lives}`, 1132, 31, 11, PALETTE.muted, 'center', 700, 2);
+    this.text('LIVES', 1132, 31, 11, PALETTE.muted, 'center', 700, 2);
     for (let index = 0; index < 3; index++) {
       this.drawDiamond(1090 + index * 40, 73, 11, index < state.lives ? PALETTE.coral : '#314650', index < state.lives ? '#ffc2a5' : '#607477');
     }
+    this.text(String(state.lives), 1210, 73, 24, PALETTE.cream, 'right', 700);
   }
 
   drawSeed(seed, time, enclosed = false) {
@@ -237,7 +239,7 @@ export class LoomRenderer {
     points.forEach((point, index) => { if (index === 0) context.moveTo(point.x, point.y); else context.lineTo(point.x, point.y); });
   }
 
-  drawThread(state, preview) {
+  drawThread(state, preview, threats) {
     const context = this.context;
     const thread = state.thread;
     const points = [...thread.points, state.player];
@@ -245,6 +247,7 @@ export class LoomRenderer {
     this.loopPath(points); context.lineWidth = 11; context.strokeStyle = '#f4c46a12'; context.stroke();
     this.loopPath(points); context.lineWidth = 5; context.strokeStyle = '#f4c46a35'; context.stroke();
     this.loopPath(points); context.lineWidth = 2.2; context.strokeStyle = thread.length / state.threadLimit > 0.84 ? PALETTE.coral : '#ffe6a4'; context.stroke();
+    this.drawThreatenedThread(thread, threats);
     const anchor = thread.anchor;
     context.strokeStyle = '#f4c46a55'; context.lineWidth = 1.2; context.setLineDash([4, 7]);
     context.beginPath(); context.moveTo(state.player.x, state.player.y); context.lineTo(anchor.x, anchor.y); context.stroke();
@@ -254,6 +257,21 @@ export class LoomRenderer {
     this.drawDiamond(anchor.x, anchor.y, 6, PALETTE.gold, null);
     this.text('RETURN HERE', clamp(anchor.x, FIELD.left + 60, FIELD.right - 60), anchor.y > FIELD.bottom - 70 ? anchor.y - 55 : anchor.y + 55, 11, PALETTE.gold, 'center', 700, 1);
     if (thread.length > 250 && distance(state.player, anchor) < 100 && !preview?.count) this.text('CLOSE IT!', state.player.x, state.player.y - 38, 13, PALETTE.cream, 'center', 700, 2);
+  }
+
+  drawThreatenedThread(thread, threats) {
+    const context = this.context;
+    context.save();
+    context.strokeStyle = PALETTE.coral;
+    context.shadowColor = PALETTE.coral; context.shadowBlur = 8;
+    context.lineWidth = 4;
+    for (const threat of threats) {
+      const first = Math.max(0, threat.segmentIndex - 3);
+      const last = Math.min(thread.points.length - THREAD_TIP_SEGMENTS - 1, threat.segmentIndex + 2);
+      context.globalAlpha = 0.45 + clamp((THREAD_ALERT_DISTANCE - threat.distance) / (THREAD_ALERT_DISTANCE - THREAD_CUT_DISTANCE), 0, 1) * 0.55;
+      this.loopPath(thread.points.slice(first, last + 1)); context.stroke();
+    }
+    context.restore();
   }
 
   drawLoopFlashes(state) {
@@ -337,7 +355,7 @@ export class LoomRenderer {
     context.globalAlpha = 1;
   }
 
-  drawFooter(state, muted) {
+  drawFooter(state, muted, threadInDanger = false) {
     const context = this.context;
     this.text('HARVEST', 45, 719, 11, PALETTE.muted, 'left', 700, 2);
     this.text(`${Math.min(state.captured, state.goal)} / ${state.goal}`, 45, 748, 22, PALETTE.mint);
@@ -349,7 +367,7 @@ export class LoomRenderer {
     const fraction = state.thread ? state.thread.length / state.threadLimit : 0;
     this.rounded(context, 418, 740, 206, 7, 4, '#263e46');
     if (fraction > 0) this.rounded(context, 418, 740, 206 * Math.min(fraction, 1), 7, 4, fraction > 0.84 ? PALETTE.coral : PALETTE.gold);
-    this.text(state.thread ? 'RETURN TO THE ANCHOR' : 'HOLD SPACE / MOUSE TO WEAVE', 418, 759, 10, PALETTE.gold, 'left', 600, 1);
+    this.text(state.thread ? threadInDanger ? 'THORN NEAR: CLOSE / RELEASE' : 'RETURN TO THE ANCHOR' : 'HOLD SPACE / MOUSE TO WEAVE', 418, 759, 10, threadInDanger ? PALETTE.coral : PALETTE.gold, 'left', 600, 1);
     this.text('CHAIN', 690, 719, 11, PALETTE.muted, 'left', 700, 2);
     this.text(`×${Math.max(1, state.combo)}`, 690, 749, 28, state.combo > 1 ? PALETTE.gold : PALETTE.muted);
     if (state.combo > 0) {

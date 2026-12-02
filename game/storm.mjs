@@ -1,4 +1,4 @@
-import { FIELD, clamp, distance, pointInLoop, distanceToThread, polygonArea, seededRandom } from './geometry.mjs';
+import { FIELD, THREAD_CUT_DISTANCE, THREAD_ALERT_DISTANCE, clamp, distance, pointInLoop, nearestThreadSegment, polygonArea, seededRandom } from './geometry.mjs';
 
 export class StormGarden {
   constructor(playSound, best = 0) {
@@ -177,6 +177,17 @@ export class StormGarden {
     return this.evaluateLoop(this.liveLoopPolygon());
   }
 
+  previewThreadThreats() {
+    if (!this.thread || this.thread.age < 0.35 || this.player.immune > 0) return [];
+    const threats = [];
+    for (const thorn of this.thorns) {
+      if (thorn.age < 1.2) continue;
+      const proximity = nearestThreadSegment(thorn, this.thread.points);
+      if (proximity.distance < THREAD_ALERT_DISTANCE) threats.push({ thorn, ...proximity });
+    }
+    return threats;
+  }
+
   harvestLoop() {
     const polygon = this.liveLoopPolygon();
     const { seeds, thorns, count, combo, score: earned } = this.evaluateLoop(polygon);
@@ -272,10 +283,7 @@ export class StormGarden {
       if (thorn.age < 1.2) continue;
       if (distance(thorn, this.player) < 23) { this.loseLife('A THORN HIT YOUR SHUTTLE', thorn); return; }
       if (this.thread && this.thread.age > 0.65) {
-        const points = this.thread.points;
-        for (let index = 1; index < points.length - 5; index++) {
-          if (distanceToThread(thorn, points[index - 1], points[index]) < 13) { this.loseLife('A THORN CUT YOUR LIVE THREAD', thorn); return; }
-        }
+        if (nearestThreadSegment(thorn, this.thread.points).distance < THREAD_CUT_DISTANCE) { this.loseLife('A THORN CUT YOUR LIVE THREAD', thorn); return; }
       }
     }
     for (const rift of this.rifts) {
@@ -297,7 +305,7 @@ export class StormGarden {
     this.lives--;
     this.combo = 0;
     this.comboTimer = 0;
-    if (this.thread) this.flashes.push({ points: [...this.thread.points, this.player], age: 0, life: 0.75, success: false, kind: 'cut' });
+    if (this.thread) this.flashes.push({ points: [...this.thread.points, { x: this.player.x, y: this.player.y }], age: 0, life: 0.75, success: false, kind: 'cut' });
     this.thread = null;
     this.waitForRelease = true;
     this.player.immune = 2.5;

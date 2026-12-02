@@ -1,4 +1,7 @@
 export const FIELD = { left: 66, right: 1214, top: 151, bottom: 671 };
+export const THREAD_TIP_SEGMENTS = 5;
+export const THREAD_CUT_DISTANCE = 13;
+export const THREAD_ALERT_DISTANCE = 38;
 export const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
 export const distance = (first, second) => Math.hypot(first.x - second.x, first.y - second.y);
 
@@ -19,6 +22,16 @@ export function distanceToThread(point, first, second) {
   const lengthSquared = deltaX * deltaX + deltaY * deltaY;
   const fraction = lengthSquared ? clamp(((point.x - first.x) * deltaX + (point.y - first.y) * deltaY) / lengthSquared, 0, 1) : 0;
   return Math.hypot(point.x - first.x - fraction * deltaX, point.y - first.y - fraction * deltaY);
+}
+
+export function nearestThreadSegment(point, vertices, excludedTail = THREAD_TIP_SEGMENTS) {
+  let closestDistance = Infinity;
+  let segmentIndex = -1;
+  for (let index = 1; index < vertices.length - excludedTail; index++) {
+    const separation = distanceToThread(point, vertices[index - 1], vertices[index]);
+    if (separation < closestDistance) { closestDistance = separation; segmentIndex = index; }
+  }
+  return { distance: closestDistance, segmentIndex };
 }
 
 export function polygonArea(vertices) {

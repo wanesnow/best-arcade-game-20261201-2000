@@ -21,6 +21,8 @@ Three lives, endless escalating storms. Wave 2 introduces telegraphed scissor st
 
 Seeds inside your live loop light up gold. The live catch preview shows exactly what closing now would earn, including the next chain multiplier and any trapped thorns. A cut flashes the old thread coral and bursts at the cutting threat, so mistakes are readable rather than mysterious.
 
+A mature thorn approaching an exposed piece of thread lights that segment coral before it cuts. The thread panel asks you to close or release; releasing safely abandons the open loop. The alert honors the protected shuttle tip and post-hit immunity, and changes neither the collision rules nor the score.
+
 Either weave button can stay held when you release the other. Self-crossing loops use the same even-odd regions for their visual fill, preview, and harvest; two opposite-winding lobes still catch their seeds. Storm-clear bonuses are shown separately from the catch reward, and the corner counts lives numerically as well as with gems.
 
 ## Scoring
